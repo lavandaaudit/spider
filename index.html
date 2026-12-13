@@ -46,7 +46,7 @@ Day: <span id="day">–</span><br>
 Solar SSN: <span id="ssn">–</span><br>
 Solar Factor: <span id="sf">–</span><br>
 Activity: <span id="ge">–</span><br>
-Target: 13 December
+Target: ∞ · безстроково
 </div>
 <div id="panel">
 <b>СТАН ЕКСПЕРИМЕНТУ</b><br>
@@ -61,7 +61,7 @@ Target: 13 December
 • Протонні події (SEP) → тимчасові деформації спіралі, додавання випадкових «вузлів» або пульсацій у зовнішніх шарах<br>
 • Корональні викиди маси (CME) → інтенсивні глобальні пульсації, тимчасове порушення симетрії, розширення радіусів<br><br>
 
-До <b>13 грудня</b> — фаза росту. Потім фіксація.
+Експеримент <b>безстроковий</b> — фаза росту триває нескінченно. Фіксація скасована.
 </div>
 <script>
 /* CANVAS */
@@ -72,9 +72,20 @@ const sctx = starCanvas.getContext('2d');
 const tctx = tCanvas.getContext('2d');
 const scx = sensorCanvas.getContext('2d');
 function resize(){
-  starCanvas.width = tCanvas.width = sensorCanvas.width = innerWidth;
-  starCanvas.height = tCanvas.height = innerHeight;
-  sensorCanvas.height = 140;
+  /* рендер у фізичних пікселях екрана: на Retina/мобільних екранах і в масштабованому
+     вікні превʼю canvas не розтягується, тому лінії павутиння залишаються тонкими */
+  const dpr = Math.max(1, window.devicePixelRatio || 1);
+  const w = Math.round(innerWidth), h = Math.round(innerHeight);
+  starCanvas.width = tCanvas.width = Math.round(w * dpr);
+  starCanvas.height = tCanvas.height = Math.round(h * dpr);
+  sensorCanvas.width = Math.round(w * dpr);
+  sensorCanvas.height = Math.round(140 * dpr);
+  starCanvas.style.width = tCanvas.style.width = sensorCanvas.style.width = w + 'px';
+  starCanvas.style.height = tCanvas.style.height = h + 'px';
+  sensorCanvas.style.height = '140px';
+  sctx.setTransform(dpr,0,0,dpr,0,0);
+  tctx.setTransform(dpr,0,0,dpr,0,0);
+  scx.setTransform(dpr,0,0,dpr,0,0);
 }
 addEventListener('resize', resize); resize();
 /* Зірки — повільні */
@@ -87,7 +98,7 @@ function drawStars(){
     sctx.globalAlpha = 0.25 + st.z*0.4;
     sctx.fillStyle="#ddd";
     sctx.beginPath();
-    sctx.arc(st.x*starCanvas.width, st.y*starCanvas.height, st.z*1.1, 0, Math.PI*2);
+    sctx.arc(st.x*innerWidth, st.y*innerHeight, st.z*1.1, 0, Math.PI*2);
     sctx.fill();
   });
   sctx.globalAlpha=1;
@@ -201,15 +212,15 @@ class GeometricWeb {
   }
 }
 const webs = Array.from({length:22}, () => new GeometricWeb(
-  Math.random() * tCanvas.width,
-  Math.random() * tCanvas.height * 0.85 + tCanvas.height * 0.1
+  Math.random() * innerWidth,
+  Math.random() * innerHeight * 0.85 + innerHeight * 0.1
 ));
 /* SENSORS */
 function drawSensors(){
   scx.clearRect(0,0,sensorCanvas.width,sensorCanvas.height);
   const baseY = 110;
   scx.strokeStyle='rgba(120,255,180,0.15)';
-  scx.beginPath(); scx.moveTo(0,baseY); scx.lineTo(sensorCanvas.width,baseY); scx.stroke();
+  scx.beginPath(); scx.moveTo(0,baseY); scx.lineTo(innerWidth,baseY); scx.stroke();
   scx.fillStyle='rgba(255,220,140,0.75)';
   scx.beginPath();
   scx.arc(80, baseY-40, 9 + solarFactor*4.5, 0, Math.PI*2);
@@ -223,7 +234,7 @@ function drawSensors(){
   scx.stroke();
   scx.fillText('🧬 геометрія', 130, baseY+20);
   const now = new Date();
-  const t = Math.min(1, (now - START_DATE) / (STOP_DATE - START_DATE));
+  const t = ((now - START_DATE) / (365.25 * 86400000)) % 1; /* безкінечний годинник: повний оберт за рік, цикл повторюється нескінченно */
   scx.strokeStyle='rgba(200,200,255,0.6)';
   scx.beginPath();
   scx.arc(260, baseY, 30, -Math.PI/2, -Math.PI/2 + t*Math.PI*2);
@@ -232,7 +243,7 @@ function drawSensors(){
 }
 /* LOOP */
 const START_DATE = new Date('2026-01-01');
-const STOP_DATE = new Date('2026-12-13');
+const STOP_DATE = Infinity; /* експеримент безстроковий — завершення 13.12 скасовано */
 function updateDay(){
   const now = new Date();
   const day = Math.floor((now - START_DATE) / 86400000);
